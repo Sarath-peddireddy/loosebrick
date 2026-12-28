@@ -1,0 +1,1215 @@
+[
+ {
+  "id": "s1",
+  "agent": "Incident agent",
+  "question": "Checkout is slow since 9 pm. Find out why.",
+  "status": "needs a person",
+  "tools": {
+   "search_logs": {
+    "about": "find log lines that contain the words",
+    "args": {
+     "words": "text",
+     "minutes": "number, optional"
+    }
+   },
+   "read_metrics": {
+    "about": "read the numbers of one service",
+    "args": {
+     "service": "text"
+    }
+   },
+   "list_changes": {
+    "about": "list what was changed today",
+    "args": {
+     "since": "text"
+    }
+   }
+  },
+  "instructions": "You help the on-call engineer. Look at facts before you answer. Ask a person before you change anything.",
+  "mins": 2,
+  "secs": 21,
+  "steps": [
+   {
+    "kind": "model",
+    "name": "fast-model",
+    "status": "done",
+    "seconds": 2.1,
+    "input": [
+     {
+      "role": "system",
+      "content": "You help the on-call engineer. Look at facts before you answer. Ask a person before you change anything."
+     },
+     {
+      "role": "user",
+      "content": "Checkout is slow since 9 pm. Find out why."
+     }
+    ],
+    "output": {
+     "text": "I will look at the logs and the numbers together.",
+     "tool_calls": [
+      {
+       "name": "search_logs",
+       "args": {
+        "words": "timeout checkout",
+        "minutes": 60
+       }
+      },
+      {
+       "name": "read_metrics",
+       "args": {
+        "service": "payments"
+       }
+      },
+      {
+       "name": "read_metrics",
+       "args": {
+        "service": "database"
+       }
+      }
+     ]
+    },
+    "tokens_in": 612,
+    "tokens_out": 58
+   },
+   {
+    "kind": "search",
+    "name": "search_logs",
+    "label": "Search the logs",
+    "status": "done",
+    "seconds": 0.9,
+    "input": {
+     "words": "timeout checkout",
+     "minutes": 60
+    },
+    "output": [
+     {
+      "at": "21:03",
+      "line": "connection pool is full"
+     },
+     {
+      "at": "21:04",
+      "line": "payments waits for a connection"
+     },
+     {
+      "at": "21:04",
+      "line": "too many retries"
+     }
+    ],
+    "turn": 1
+   },
+   {
+    "kind": "tool",
+    "name": "read_metrics",
+    "label": "Read payments numbers",
+    "status": "done",
+    "seconds": 0.4,
+    "input": {
+     "service": "payments"
+    },
+    "output": {
+     "wait time": "4.2 sec",
+     "requests a minute": 930
+    },
+    "turn": 1
+   },
+   {
+    "kind": "tool",
+    "name": "read_metrics",
+    "label": "Read database numbers",
+    "status": "done",
+    "seconds": 0.5,
+    "input": {
+     "service": "database"
+    },
+    "output": {
+     "open connections": 100,
+     "limit": 100,
+     "cpu": "12%"
+    },
+    "turn": 1
+   },
+   {
+    "kind": "model",
+    "name": "fast-model",
+    "status": "done",
+    "seconds": 2.8,
+    "input": [
+     {
+      "role": "system",
+      "content": "You help the on-call engineer. Look at facts before you answer. Ask a person before you change anything."
+     },
+     {
+      "role": "user",
+      "content": "Checkout is slow since 9 pm. Find out why."
+     },
+     {
+      "role": "assistant",
+      "content": [
+       "I will look at the logs and the numbers together."
+      ]
+     },
+     {
+      "role": "tool",
+      "content": [
+       {
+        "tool_result": "search_logs",
+        "output": [
+         {
+          "at": "21:03",
+          "line": "connection pool is full"
+         },
+         {
+          "at": "21:04",
+          "line": "payments waits for a connection"
+         },
+         {
+          "at": "21:04",
+          "line": "too many retries"
+         }
+        ]
+       },
+       {
+        "tool_result": "read_metrics",
+        "output": {
+         "open connections": 100,
+         "limit": 100
+        }
+       }
+      ]
+     }
+    ],
+    "output": {
+     "text": "The connections are used up. Something changed around 9 pm.",
+     "tool_calls": [
+      {
+       "name": "list_changes",
+       "args": {
+        "since": "20:00"
+       }
+      }
+     ]
+    },
+    "tokens_in": 1040,
+    "tokens_out": 44
+   },
+   {
+    "kind": "tool",
+    "name": "list_changes",
+    "label": "List changes of today",
+    "status": "done",
+    "seconds": 0.7,
+    "input": {
+     "since": "20:00"
+    },
+    "output": [
+     {
+      "at": "20:55",
+      "change": "payments 4.2, new retry setting"
+     }
+    ]
+   },
+   {
+    "kind": "check",
+    "name": "safe_alone",
+    "label": "Safe to do alone?",
+    "status": "done",
+    "seconds": 0.8,
+    "input": {
+     "action": "limit retries to 3"
+    },
+    "output": "A change in production needs a person",
+    "outcome": "sent back"
+   },
+   {
+    "kind": "model",
+    "name": "fast-model",
+    "status": "done",
+    "seconds": 3.4,
+    "input": [
+     {
+      "role": "system",
+      "content": "You help the on-call engineer. Look at facts before you answer. Ask a person before you change anything."
+     },
+     {
+      "role": "user",
+      "content": "Checkout is slow since 9 pm. Find out why."
+     }
+    ],
+    "output": "The new retry setting uses up all database connections. A person should limit retries to 3.",
+    "tokens_in": 1320,
+    "tokens_out": 61
+   }
+  ],
+  "answer": "The new retry setting uses up all database connections. A person should limit retries to 3.",
+  "relied_on": [
+   {
+    "id": "log-21:03",
+    "label": "connection pool is full"
+   },
+   {
+    "id": "release-4.2",
+    "label": "new retry setting"
+   }
+  ],
+  "graph": {
+   "outcome": "decision",
+   "meanings": {
+    "relied on": {
+     "means": "needs",
+     "word": "used by"
+    },
+    "follows from": {
+     "means": "needs",
+     "word": "led to"
+    },
+    "shows wrong": {
+     "means": "breaks",
+     "word": "shown wrong by"
+    }
+   },
+   "nodes": [
+    {
+     "id": "d1",
+     "type": "decision",
+     "label": "Restart the database",
+     "text": "The first idea: the database hangs, so restart it."
+    },
+    {
+     "id": "d2",
+     "type": "decision",
+     "label": "Limit retries to 3",
+     "text": "Stops the retries that use up all connections."
+    },
+    {
+     "id": "d3",
+     "type": "decision",
+     "label": "Scale the cache",
+     "text": "Based on the old cache number."
+    },
+    {
+     "id": "c1",
+     "type": "finding",
+     "label": "Connection pool is full",
+     "text": "All 100 connections are in use."
+    },
+    {
+     "id": "c2",
+     "type": "finding",
+     "label": "Database hangs",
+     "text": "Guessed from slow answers."
+    },
+    {
+     "id": "c3",
+     "type": "finding",
+     "label": "Retries started at 9 pm"
+    },
+    {
+     "id": "f1",
+     "type": "fact",
+     "label": "Log line 21:03",
+     "text": "connection pool is full"
+    },
+    {
+     "id": "f2",
+     "type": "fact",
+     "label": "Log line 21:04",
+     "text": "too many retries"
+    },
+    {
+     "id": "f3",
+     "type": "fact",
+     "label": "Open connections: 100 of 100"
+    },
+    {
+     "id": "f4",
+     "type": "fact",
+     "label": "Database CPU: 12%",
+     "text": "A hanging database would be busy. This one is not."
+    },
+    {
+     "id": "f5",
+     "type": "fact",
+     "label": "Release at 20:55",
+     "text": "payments 4.2 changed the retry setting"
+    },
+    {
+     "id": "f6",
+     "type": "fact",
+     "label": "Cache hit rate: 97%"
+    },
+    {
+     "id": "r1",
+     "type": "rule",
+     "label": "Ask before a restart"
+    }
+   ],
+   "links": [
+    {
+     "from": "c1",
+     "to": "f1",
+     "type": "follows from"
+    },
+    {
+     "from": "c1",
+     "to": "f3",
+     "type": "follows from"
+    },
+    {
+     "from": "c2",
+     "to": "f1",
+     "type": "follows from"
+    },
+    {
+     "from": "c3",
+     "to": "f2",
+     "type": "follows from"
+    },
+    {
+     "from": "c3",
+     "to": "f5",
+     "type": "follows from"
+    },
+    {
+     "from": "d1",
+     "to": "c2",
+     "type": "relied on"
+    },
+    {
+     "from": "d1",
+     "to": "r1",
+     "type": "relied on"
+    },
+    {
+     "from": "d2",
+     "to": "c1",
+     "type": "relied on"
+    },
+    {
+     "from": "d2",
+     "to": "c3",
+     "type": "relied on"
+    },
+    {
+     "from": "d3",
+     "to": "f6",
+     "type": "relied on"
+    },
+    {
+     "from": "f4",
+     "to": "c2",
+     "type": "shows wrong"
+    }
+   ]
+  }
+ },
+ {
+  "id": "s2",
+  "agent": "Report agent",
+  "question": "Summarise the support tickets of this week.",
+  "status": "finished",
+  "mins": 9,
+  "secs": 122,
+  "steps": [
+   {
+    "kind": "tool",
+    "name": "list_tickets",
+    "label": "List the tickets",
+    "status": "done",
+    "seconds": 1.1,
+    "input": {
+     "week": 52
+    },
+    "output": [
+     {
+      "ticket": 81,
+      "topic": "login"
+     },
+     {
+      "ticket": 82,
+      "topic": "login"
+     },
+     {
+      "ticket": 83,
+      "topic": "invoice"
+     },
+     {
+      "ticket": 84,
+      "topic": "login"
+     },
+     {
+      "ticket": 85,
+      "topic": "speed"
+     }
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "large-model",
+    "status": "failed",
+    "seconds": 30.1,
+    "input": [
+     {
+      "role": "system",
+      "content": "Write a short report. Use only the tickets you get."
+     },
+     {
+      "role": "user",
+      "content": "{\"tickets\": 5, \"topics\": [\"login\", \"login\", \"invoice\", \"login\", \"speed\"]}"
+     }
+    ],
+    "error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is busy. Try again later.'}}"
+   },
+   {
+    "kind": "model",
+    "name": "large-model",
+    "status": "failed",
+    "seconds": 29.8,
+    "input": [
+     {
+      "role": "system",
+      "content": "Write a short report. Use only the tickets you get."
+     },
+     {
+      "role": "user",
+      "content": "{\"tickets\": 5, \"topics\": [\"login\", \"login\", \"invoice\", \"login\", \"speed\"]}"
+     }
+    ],
+    "error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is busy. Try again later.'}}"
+   },
+   {
+    "kind": "model",
+    "name": "large-model",
+    "status": "failed",
+    "seconds": 28.6,
+    "input": [
+     {
+      "role": "system",
+      "content": "Write a short report. Use only the tickets you get."
+     },
+     {
+      "role": "user",
+      "content": "{\"tickets\": 5, \"topics\": [\"login\", \"login\", \"invoice\", \"login\", \"speed\"]}"
+     }
+    ],
+    "error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is busy. Try again later.'}}"
+   },
+   {
+    "kind": "model",
+    "name": "medium-model",
+    "status": "failed",
+    "seconds": 12.4,
+    "input": [
+     {
+      "role": "system",
+      "content": "Write a short report. Use only the tickets you get."
+     },
+     {
+      "role": "user",
+      "content": "{\"tickets\": 5, \"topics\": [\"login\", \"login\", \"invoice\", \"login\", \"speed\"]}"
+     }
+    ],
+    "error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is busy. Try again later.'}}"
+   },
+   {
+    "kind": "model",
+    "name": "medium-model",
+    "status": "failed",
+    "seconds": 9.7,
+    "input": [
+     {
+      "role": "system",
+      "content": "Write a short report. Use only the tickets you get."
+     },
+     {
+      "role": "user",
+      "content": "{\"tickets\": 5, \"topics\": [\"login\", \"login\", \"invoice\", \"login\", \"speed\"]}"
+     }
+    ],
+    "error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is busy. Try again later.'}}"
+   },
+   {
+    "kind": "model",
+    "name": "small-model",
+    "status": "done",
+    "seconds": 5.2,
+    "input": [
+     {
+      "role": "system",
+      "content": "Write a short report. Use only the tickets you get."
+     },
+     {
+      "role": "user",
+      "content": "{\"tickets\": 5, \"topics\": [\"login\", \"login\", \"invoice\", \"login\", \"speed\"]}"
+     }
+    ],
+    "output": "{\"main_topic\": \"Login\", \"summary\": \"3 of 5 tickets are about login.\", \"next_step\": \"Check the new login page.\"}",
+    "tokens_in": 2210,
+    "tokens_out": 96
+   },
+   {
+    "kind": "check",
+    "name": "only_facts",
+    "label": "Only facts from tickets?",
+    "status": "done",
+    "seconds": 1.2,
+    "input": {
+     "summary": "3 of 5 tickets are about login."
+    },
+    "output": {
+     "ok": true
+    },
+    "outcome": "passed"
+   }
+  ],
+  "answer": {
+   "report": {
+    "main_topic": "Login",
+    "summary": "3 of 5 tickets are about login.",
+    "next_step": "Check the new login page."
+   },
+   "model_used": "small-model"
+  }
+ },
+ {
+  "id": "s3",
+  "agent": "Research agent",
+  "question": "Which of our three search libraries should we keep?",
+  "status": "finished",
+  "mins": 16,
+  "secs": 38,
+  "steps": [
+   {
+    "kind": "model",
+    "name": "fast-model",
+    "status": "done",
+    "seconds": 1.9,
+    "input": [
+     {
+      "role": "user",
+      "content": "Which of our three search libraries should we keep?"
+     }
+    ],
+    "output": {
+     "text": "I will give each library to a helper.",
+     "tool_calls": []
+    },
+    "tokens_in": 420,
+    "tokens_out": 30
+   },
+   {
+    "kind": "agent",
+    "name": "helper_A",
+    "label": "Helper: library A",
+    "turn": 1,
+    "status": "done",
+    "seconds": 9,
+    "input": {
+     "library": "A"
+    },
+    "output": "Fast, good docs",
+    "steps": [
+     {
+      "kind": "search",
+      "name": "search_docs",
+      "label": "Read its docs",
+      "status": "done",
+      "seconds": 2.1,
+      "input": {
+       "library": "A"
+      },
+      "output": [
+       "page 1",
+       "page 2"
+      ]
+     },
+     {
+      "kind": "tool",
+      "name": "run_speed_test",
+      "label": "Run the speed test",
+      "status": "done",
+      "seconds": 5.5,
+      "input": {
+       "library": "A"
+      },
+      "output": {
+       "ms": 42
+      }
+     },
+     {
+      "kind": "model",
+      "name": "small-model",
+      "status": "done",
+      "seconds": 1.2,
+      "input": [
+       {
+        "role": "user",
+        "content": "Compare A"
+       }
+      ],
+      "output": "Fast, good docs",
+      "tokens_in": 300,
+      "tokens_out": 20
+     }
+    ]
+   },
+   {
+    "kind": "agent",
+    "name": "helper_B",
+    "label": "Helper: library B",
+    "turn": 1,
+    "status": "done",
+    "seconds": 10,
+    "input": {
+     "library": "B"
+    },
+    "output": "Slow, but handles typos",
+    "steps": [
+     {
+      "kind": "search",
+      "name": "search_docs",
+      "label": "Read its docs",
+      "status": "done",
+      "seconds": 2.1,
+      "input": {
+       "library": "B"
+      },
+      "output": [
+       "page 1",
+       "page 2"
+      ]
+     },
+     {
+      "kind": "tool",
+      "name": "run_speed_test",
+      "label": "Run the speed test",
+      "status": "done",
+      "seconds": 5.5,
+      "input": {
+       "library": "B"
+      },
+      "output": {
+       "ms": 118
+      }
+     },
+     {
+      "kind": "model",
+      "name": "small-model",
+      "status": "done",
+      "seconds": 1.2,
+      "input": [
+       {
+        "role": "user",
+        "content": "Compare B"
+       }
+      ],
+      "output": "Slow, but handles typos",
+      "tokens_in": 300,
+      "tokens_out": 20
+     }
+    ]
+   },
+   {
+    "kind": "agent",
+    "name": "helper_C",
+    "label": "Helper: library C",
+    "turn": 1,
+    "status": "done",
+    "seconds": 11,
+    "input": {
+     "library": "C"
+    },
+    "output": "Fast, no longer updated",
+    "steps": [
+     {
+      "kind": "search",
+      "name": "search_docs",
+      "label": "Read its docs",
+      "status": "done",
+      "seconds": 2.1,
+      "input": {
+       "library": "C"
+      },
+      "output": [
+       "page 1",
+       "page 2"
+      ]
+     },
+     {
+      "kind": "tool",
+      "name": "run_speed_test",
+      "label": "Run the speed test",
+      "status": "done",
+      "seconds": 5.5,
+      "input": {
+       "library": "C"
+      },
+      "output": {
+       "ms": 47
+      }
+     },
+     {
+      "kind": "model",
+      "name": "small-model",
+      "status": "done",
+      "seconds": 1.2,
+      "input": [
+       {
+        "role": "user",
+        "content": "Compare C"
+       }
+      ],
+      "output": "Fast, no longer updated",
+      "tokens_in": 300,
+      "tokens_out": 20
+     }
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "fast-model",
+    "status": "done",
+    "seconds": 3.0,
+    "input": [
+     {
+      "role": "user",
+      "content": "Which one?"
+     }
+    ],
+    "output": "Keep library A. It is fast and still updated.",
+    "tokens_in": 900,
+    "tokens_out": 41
+   }
+  ],
+  "answer": "Keep library A. It is fast and still updated."
+ },
+ {
+  "id": "s4",
+  "agent": "Night job",
+  "question": "Make the daily report.",
+  "status": "failed",
+  "error": "The database did not answer in 30 sec",
+  "mins": 48,
+  "secs": 31,
+  "steps": [
+   {
+    "kind": "tool",
+    "name": "read_sales",
+    "label": "Read the numbers",
+    "status": "failed",
+    "seconds": 30,
+    "input": {
+     "day": "yesterday"
+    },
+    "error": "TimeoutError: The database did not answer in 30 sec"
+   }
+  ]
+ },
+ {
+  "id": "s3x",
+  "agent": "Travel planner",
+  "status": "finished",
+  "question": "Plan 3 days in Jaipur under 15,000 rupees",
+  "answer": {
+   "plan": [
+    "Amber Fort",
+    "city palace",
+    "Nahargarh"
+   ],
+   "cost": 13800
+  },
+  "steps": [
+   {
+    "kind": "model",
+    "name": "planner",
+    "seconds": 4,
+    "output": {
+     "text": "",
+     "tool_calls": [
+      {
+       "name": "stay_finder",
+       "args": {
+        "city": "Jaipur",
+        "budget": 6000
+       }
+      },
+      {
+       "name": "route_maker",
+       "args": {
+        "days": 3
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "agent",
+    "name": "stay_finder",
+    "turn": 1,
+    "seconds": 80,
+    "input": {
+     "city": "Jaipur",
+     "budget": 6000
+    },
+    "output": "haveli near bani park, 1,900 a night",
+    "steps": [
+     {
+      "kind": "model",
+      "name": "small model",
+      "seconds": 3,
+      "output": {
+       "tool_calls": [
+        {
+         "name": "hotel_search",
+         "args": {
+          "city": "Jaipur"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "kind": "tool",
+      "name": "hotel_search",
+      "turn": 1,
+      "seconds": 9,
+      "input": {
+       "city": "Jaipur"
+      },
+      "output": [
+       {
+        "name": "haveli",
+        "price": 1900
+       },
+       {
+        "name": "hostel",
+        "price": 700
+       }
+      ]
+     },
+     {
+      "kind": "model",
+      "name": "small model",
+      "seconds": 2,
+      "output": "haveli near bani park, 1,900 a night"
+     }
+    ]
+   },
+   {
+    "kind": "agent",
+    "name": "route_maker",
+    "turn": 1,
+    "seconds": 65,
+    "input": {
+     "days": 3
+    },
+    "output": "3 day route",
+    "steps": []
+   },
+   {
+    "kind": "model",
+    "name": "planner",
+    "seconds": 7,
+    "output": "day 1 Amber Fort, day 2 city palace, day 3 Nahargarh"
+   }
+  ],
+  "mins": 27,
+  "secs": 14
+ },
+ {
+  "id": "s4x",
+  "agent": "Policy bot",
+  "status": "finished",
+  "question": "How many casual leaves do I get?",
+  "answer": "12 days a year",
+  "steps": [
+   {
+    "kind": "check",
+    "name": "safe to answer",
+    "outcome": "passed",
+    "seconds": 0.2,
+    "input": "how many casual leaves do I get?",
+    "output": {
+     "safe": true
+    }
+   },
+   {
+    "kind": "search",
+    "name": "policy pages",
+    "seconds": 0.6,
+    "input": "casual leave",
+    "output": [
+     {
+      "page": 14,
+      "text": "casual leave is 12 days"
+     },
+     {
+      "page": 15,
+      "text": "sick leave is 8 days"
+     }
+    ]
+   },
+   {
+    "kind": "rerank",
+    "name": "pick the best page",
+    "seconds": 0.1,
+    "output": {
+     "page": 14
+    }
+   },
+   {
+    "kind": "model",
+    "name": "small model",
+    "seconds": 1.8,
+    "input": [
+     {
+      "role": "system",
+      "content": "answer only from the pages."
+     },
+     {
+      "role": "user",
+      "content": "page 14: casual leave is 12 days. question: how many casual leaves do I get?"
+     }
+    ],
+    "output": "12 days a year"
+   }
+  ],
+  "mins": 35,
+  "secs": 6
+ },
+ {
+  "id": "s5x",
+  "agent": "Code fixer",
+  "status": "finished",
+  "question": "Fix the failing test",
+  "answer": "Fixed the date format in utils.py",
+  "steps": [
+   {
+    "kind": "model",
+    "name": "big model",
+    "seconds": 8,
+    "output": {
+     "reasoning": "the test compares dates. i should read all the files that format dates.",
+     "tool_calls": [
+      {
+       "name": "read_file",
+       "args": {
+        "path": "src/file_0.py"
+       }
+      },
+      {
+       "name": "read_file",
+       "args": {
+        "path": "src/file_1.py"
+       }
+      },
+      {
+       "name": "read_file",
+       "args": {
+        "path": "src/file_2.py"
+       }
+      },
+      {
+       "name": "read_file",
+       "args": {
+        "path": "src/file_3.py"
+       }
+      },
+      {
+       "name": "read_file",
+       "args": {
+        "path": "src/file_4.py"
+       }
+      },
+      {
+       "name": "read_file",
+       "args": {
+        "path": "src/file_5.py"
+       }
+      },
+      {
+       "name": "read_file",
+       "args": {
+        "path": "src/file_6.py"
+       }
+      },
+      {
+       "name": "read_file",
+       "args": {
+        "path": "src/file_7.py"
+       }
+      },
+      {
+       "name": "read_file",
+       "args": {
+        "path": "src/file_8.py"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "tool",
+    "name": "read_file",
+    "turn": 1,
+    "seconds": 0.02,
+    "input": {
+     "path": "src/file_0.py"
+    },
+    "output": "def f():\n    return 0"
+   },
+   {
+    "kind": "tool",
+    "name": "read_file",
+    "turn": 1,
+    "seconds": 0.02,
+    "input": {
+     "path": "src/file_1.py"
+    },
+    "output": "def f():\n    return 1"
+   },
+   {
+    "kind": "tool",
+    "name": "read_file",
+    "turn": 1,
+    "seconds": 0.02,
+    "input": {
+     "path": "src/file_2.py"
+    },
+    "output": "def f():\n    return 2"
+   },
+   {
+    "kind": "tool",
+    "name": "read_file",
+    "turn": 1,
+    "seconds": 0.02,
+    "input": {
+     "path": "src/file_3.py"
+    },
+    "output": "def f():\n    return 3"
+   },
+   {
+    "kind": "tool",
+    "name": "read_file",
+    "turn": 1,
+    "seconds": 0.02,
+    "input": {
+     "path": "src/file_4.py"
+    },
+    "output": "def f():\n    return 4"
+   },
+   {
+    "kind": "tool",
+    "name": "read_file",
+    "turn": 1,
+    "seconds": 0.02,
+    "input": {
+     "path": "src/file_5.py"
+    },
+    "output": "def f():\n    return 5"
+   },
+   {
+    "kind": "tool",
+    "name": "read_file",
+    "turn": 1,
+    "seconds": 0.02,
+    "input": {
+     "path": "src/file_6.py"
+    },
+    "output": "def f():\n    return 6"
+   },
+   {
+    "kind": "tool",
+    "name": "read_file",
+    "turn": 1,
+    "seconds": 0.02,
+    "input": {
+     "path": "src/file_7.py"
+    },
+    "output": "def f():\n    return 7"
+   },
+   {
+    "kind": "tool",
+    "name": "read_file",
+    "turn": 1,
+    "seconds": 0.02,
+    "input": {
+     "path": "src/file_8.py"
+    },
+    "output": "def f():\n    return 8"
+   },
+   {
+    "kind": "model",
+    "name": "big model",
+    "seconds": 6,
+    "output": {
+     "tool_calls": [
+      {
+       "name": "run_tests",
+       "args": {}
+      }
+     ]
+    }
+   },
+   {
+    "kind": "tool",
+    "name": "run_tests",
+    "turn": 2,
+    "status": "failed",
+    "seconds": 30,
+    "input": {},
+    "error": "exit code 1: 1 test failed"
+   },
+   {
+    "kind": "model",
+    "name": "big model",
+    "seconds": 5,
+    "output": {
+     "tool_calls": [
+      {
+       "name": "run_tests",
+       "args": {}
+      }
+     ]
+    }
+   },
+   {
+    "kind": "tool",
+    "name": "run_tests",
+    "turn": 3,
+    "seconds": 31,
+    "input": {},
+    "output": "all tests passed"
+   },
+   {
+    "kind": "model",
+    "name": "big model",
+    "seconds": 3,
+    "output": "fixed the date format in utils.py"
+   }
+  ],
+  "mins": 41,
+  "secs": 52
+ },
+ {
+  "id": "s6x",
+  "agent": "Email helper",
+  "status": "needs a person",
+  "question": "Reply to the vendor about the late invoice",
+  "steps": [
+   {
+    "kind": "model",
+    "name": "big model",
+    "seconds": 5,
+    "output": "hi, we will clear the invoice by friday."
+   },
+   {
+    "kind": "person",
+    "name": "approve before sending",
+    "status": "waiting",
+    "input": "hi, we will clear the invoice by friday."
+   }
+  ],
+  "mins": 63,
+  "secs": 9
+ }
+]

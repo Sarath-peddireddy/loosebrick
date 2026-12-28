@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "loosebrick"
+version = "0.1.0"
+description = "See what your AI agent did, step by step, and what its answer relied on."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["fastapi>=0.115", "uvicorn>=0.32"]
+# pypi refuses anything with this line, so it can't be published by mistake
+classifiers = ["Private :: Do Not Upload"]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx", "hatchling>=1.26", "langgraph>=1.0", "google-genai>=1.0"]
+
+[project.scripts]
+loosebrick = "loosebrick.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["loosebrick"]
+
+# the built screens live in web/dist. they are put inside the package only when it is built
+[tool.hatch.build.targets.wheel.force-include]
+"web/dist" = "loosebrick/screens"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["loosebrick", "web/dist", "README.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
